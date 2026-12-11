@@ -431,7 +431,7 @@ func run(overrides config.Overrides, positional []string, daemon, visualizer60FP
 	m.SetLyricsOffset(cfg.LyricsOffsetMs)
 	m.SetInitialDirectory(cfg.InitialDirectory)
 	m.SetPendingURLs(resolved.Pending)
-	m.SetAudioDevice(cfg.AudioDevice) // ddsonic: what "ddsonic device" reports (ui/model/device_ddsonic.go)
+	m.SetAudioDevice(startAudioDevice(cfg.AudioDevice, player.SystemManagedOutput())) // ddsonic: what "ddsonic device" reports (ui/model/device_ddsonic.go, main_device_ddsonic.go)
 	if cfg.Playlist != "" && len(resolved.Tracks) == 0 && len(resolved.Pending) == 0 {
 		m.SetLoadedPlaylist(cfg.Playlist)
 	}

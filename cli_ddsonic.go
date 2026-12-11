@@ -17,6 +17,7 @@ import (
 	"github.com/bjarneo/cliamp/internal/appdir"
 	"github.com/bjarneo/cliamp/internal/appmeta"
 	"github.com/bjarneo/cliamp/ipc"
+	"github.com/bjarneo/cliamp/player"
 	"github.com/bjarneo/cliamp/ui/model"
 )
 
@@ -82,7 +83,7 @@ func ddsonicApp() *cli.Command {
 		s, ok := f.(*cli.StringFlag)
 		switch {
 		case ok && s.Name == "device":
-			s.Usage = "audio output device, by name ('" + appdir.Name + " device list' shows them)"
+			s.Usage = deviceUsage("audio output device, by name ('"+appdir.Name+" device list' shows them)", player.SystemManagedOutput())
 		case ok && s.Name == "eq":
 			s.Usage = "EQ preset ('" + appdir.Name + " eq list' shows them)"
 			s.Validator = validEQ

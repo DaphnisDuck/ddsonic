@@ -371,7 +371,7 @@ func deviceLine(name string) string {
 func deviceCmd() *cli.Command {
 	return &cli.Command{
 		Name:      "device",
-		Usage:     "show the audio output device, switch to one, or list them",
+		Usage:     deviceUsage("show the audio output device, switch to one, or list them", player.SystemManagedOutput()),
 		ArgsUsage: "[name|list]",
 		Action: func(ctx context.Context, c *cli.Command) error {
 			switch c.Args().Len() {

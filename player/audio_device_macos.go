@@ -1,4 +1,4 @@
-// player/audio_device_macos.go — macOS Core Audio output device enumeration & selection.
+// player/audio_device_macos.go — macOS Core Audio output device enumeration; the system chooses the output.
 
 //go:build darwin && !ios
 
@@ -20,15 +20,6 @@ static AudioDeviceID caDefaultOutput() {
 	UInt32 sz = sizeof(id);
 	AudioObjectGetPropertyData(kAudioObjectSystemObject, &addr, 0, NULL, &sz, &id);
 	return id;
-}
-
-static int caSetDefaultOutput(AudioDeviceID id) {
-	AudioObjectPropertyAddress addr = {
-		kAudioHardwarePropertyDefaultOutputDevice,
-		kAudioObjectPropertyScopeGlobal,
-		kAudioObjectPropertyElementMain,
-	};
-	return AudioObjectSetPropertyData(kAudioObjectSystemObject, &addr, 0, NULL, sizeof(id), &id) == noErr ? 0 : -1;
 }
 
 static int caOutputChannels(AudioDeviceID id) {
@@ -99,7 +90,6 @@ static void caFreeDevs(CADev *devs, int count) {
 import "C"
 import (
 	"fmt"
-	"strings"
 	"unsafe"
 )
 
@@ -126,50 +116,24 @@ func ListAudioDevices() ([]AudioDevice, error) {
 	return devices, nil
 }
 
-// PrepareAudioDevice temporarily changes the macOS system default output
-// device so that the audio engine (oto/Core Audio) picks it up during init.
-// Returns a cleanup function that restores the original default.
-func PrepareAudioDevice(device string) func() {
-	devices, err := ListAudioDevices()
-	if err != nil {
-		return func() {}
-	}
+// ddsonic (#330, F9): on macOS the system chooses this player's output.
+// Upstream changed the system default output, which every application
+// shares, to choose a device for the player: at start (restoring it only on
+// a clean exit, over any change made meanwhile) and on each switch, while the
+// open audio stream kept its original device. ddsonic never changes it. A
+// per-player output needs a Core Audio queue device hook that the pinned
+// audio backend does not expose; it is deferred with #215.
 
-	var targetID C.AudioDeviceID
-	found := false
-	for _, d := range devices {
-		if strings.EqualFold(d.Name, device) || strings.EqualFold(d.Description, device) {
-			targetID = C.AudioDeviceID(d.Index)
-			found = true
-			break
-		}
-	}
-	if !found {
-		return func() {}
-	}
+// SystemManagedOutput reports whether the system, not this player, chooses
+// the output device. It is true on macOS.
+func SystemManagedOutput() bool { return true }
 
-	savedID := C.caDefaultOutput()
-	if C.caSetDefaultOutput(targetID) != 0 {
-		return func() {}
-	}
-	return func() { C.caSetDefaultOutput(savedID) }
-}
+// PrepareAudioDevice applies nothing on macOS: the player opens on the system
+// output. Returns a no-op cleanup.
+func PrepareAudioDevice(device string) func() { return func() {} }
 
-// SwitchAudioDevice changes the macOS system default output.
-// Note: the running audio stream keeps its original device; the change
-// takes full effect on the next app restart.
+// SwitchAudioDevice changes nothing on macOS and returns
+// ErrAudioDeviceSystemManaged.
 func SwitchAudioDevice(deviceName string) error {
-	devices, err := ListAudioDevices()
-	if err != nil {
-		return err
-	}
-	for _, d := range devices {
-		if strings.EqualFold(d.Name, deviceName) || strings.EqualFold(d.Description, deviceName) {
-			if C.caSetDefaultOutput(C.AudioDeviceID(d.Index)) != 0 {
-				return fmt.Errorf("Core Audio: failed to set output to %q", deviceName)
-			}
-			return nil
-		}
-	}
-	return fmt.Errorf("device %q not found", deviceName)
+	return ErrAudioDeviceSystemManaged
 }

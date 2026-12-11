@@ -21,3 +21,11 @@ type AudioDevice struct {
 // returns it.
 // ddsonic: replaces the inherited fallback that changed the system default.
 var ErrAudioDeviceNotLive = errors.New("no " + appmeta.ClientName() + " audio stream is open to move")
+
+// ErrAudioDeviceSystemManaged reports that the system chooses this player's
+// output, so a device cannot be chosen for it: SwitchAudioDevice changes
+// nothing, and a device chosen for the start (audio_device, --device) is not
+// applied. Only macOS returns it; see SystemManagedOutput.
+// ddsonic (#330, F9): replaces the inherited macOS switch and start, which
+// changed the system default output for every application.
+var ErrAudioDeviceSystemManaged = errors.New(appmeta.ClientName() + " uses the macOS system output")
