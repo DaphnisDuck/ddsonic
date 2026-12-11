@@ -3,10 +3,10 @@ package player
 import "github.com/gopxl/beep/v2"
 
 // resampleHeadroomGain is the linear gain applied before sample-rate
-// conversion to absorb intersample overs: beep.Resample's windowed-sinc
+// conversion to absorb intersample overs: beep.Resample's Lagrange polynomial
 // interpolation can overshoot a signal that peaks at or near full scale
 // (typical for loudness-normalized Icecast/Shoutcast radio streams), which
-// the final int16 output stage turns into hard clipping even though no
+// the output stage's clamp to full scale turns into hard clipping even though no
 // input sample exceeded full scale. A full-scale square wave rings up to
 // ~1.20 on a 22.05kHz to 44.1kHz conversion; this gain brings it to ~0.95.
 // The level change is inaudible, and hot broadcast material stays below

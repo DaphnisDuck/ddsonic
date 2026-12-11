@@ -16,7 +16,22 @@ type Quality struct {
 	SampleRate      int // output sample rate in Hz (e.g. 44100, 48000)
 	BufferMs        int // speaker buffer in milliseconds
 	ResampleQuality int // beep resample quality factor (1–4)
-	BitDepth        int // PCM bit depth for FFmpeg output: 16 or 32 (32 = lossless)
+	BitDepth        int // FFmpeg decoded-audio transport; see ffmpegBitDepth
+}
+
+// ffmpegBitDepth is the transport FFmpeg hands decoded audio over in: 32 is
+// float PCM (f32le), 16 is signed 16-bit PCM (s16le). It is no file's or
+// device's bit depth. Zero, a Quality that chose no depth, takes the f32le
+// default config.toml has when bit_depth is absent (ddsonic, #330); any other
+// value but 32 keeps the s16le it always selected. config clamps bit_depth to
+// 16 or 32 before the player sees it.
+func (q Quality) ffmpegBitDepth() int {
+	switch q.BitDepth {
+	case 0, 32:
+		return 32
+	default:
+		return 16
+	}
 }
 
 // StreamerFactory creates a beep.StreamSeekCloser for a custom URI scheme
@@ -114,10 +129,7 @@ func New(q Quality) (*Player, error) {
 	if err := speaker.Init(sr, sr.N(time.Duration(q.BufferMs)*time.Millisecond)); err != nil {
 		return nil, fmt.Errorf("speaker init: %w", err)
 	}
-	bitDepth := q.BitDepth
-	if bitDepth != 32 {
-		bitDepth = 16
-	}
+	bitDepth := q.ffmpegBitDepth()
 	p := &Player{
 		sr:                  sr,
 		resampleQuality:     q.ResampleQuality,

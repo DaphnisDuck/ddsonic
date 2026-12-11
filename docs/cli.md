@@ -17,10 +17,10 @@ cliamp --playlist "Blade Runner"      # load a local TOML playlist (add --auto-p
 ## Audio engine
 
 ```sh
-cliamp --sample-rate 48000 track.mp3      # output sample rate (22050, 44100, 48000, 96000, 192000)
-cliamp --buffer-ms 2000 track.mp3         # speaker buffer in ms (50-5000; useful for unstable radio)
-cliamp --resample-quality 1 track.mp3     # resample quality factor (1–4)
-cliamp --bit-depth 32 track.m4a           # PCM bit depth: 16 (default) or 32 (lossless)
+ddsonic --sample-rate 48000 track.mp3     # output sample rate (0 detects it, or 22050, 44100, 48000, 96000, 192000)
+ddsonic --buffer-ms 2000 track.mp3        # speaker buffer in ms (50-5000; useful for unstable radio)
+ddsonic --resample-quality 1 track.mp3    # resample quality factor (1–4)
+ddsonic --bit-depth 16 track.m4a          # FFmpeg transport: 32 (float, default) or 16 (integer)
 ```
 
 ## Appearance
@@ -132,10 +132,10 @@ cliamp track.mp3 --repeat all --mono ~/Music
 | `--visualizer-60fps` | bool | false | render a visible visualizer at about 60 FPS |
 | `--start-theme` | string | | theme name |
 | `--eq-preset` | string | | preset name |
-| `--sample-rate` | int | 44100 | 22050, 44100, 48000, 96000, 192000 |
+| `--sample-rate` | int | 0 | 0 (detect), 22050, 44100, 48000, 96000, 192000 |
 | `--buffer-ms` | int | 250 | 50-5000 |
 | `--resample-quality` | int | 4 | 1-4 |
-| `--bit-depth` | int | 16 | 16, 32 |
+| `--bit-depth` | int | 32 | 32, 16 |
 | `--playlist` | string | | local TOML playlist name |
 | `--log-level` | string | info | debug, info, warn, error |
 | `--low-power` / `--no-low-power` | bool | false | lower UI cadence; disable visualization |

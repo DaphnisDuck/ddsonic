@@ -25,12 +25,12 @@ import (
 // What the model copies from the output and its dependency
 // ($OTO = ebitengine/oto/v3@v3.4.1):
 //   - Init gives half of its buffer to oto's player buffer
-//     (speaker.go:54, :61) and the other half to the driver.
+//     (speaker.go:55, :62) and the other half to the driver.
 //   - oto's mux goroutine reads the source whenever the player buffer holds
 //     less than its size, one buffer-size chunk per read, so the buffer holds
 //     between one and two chunks ($OTO/internal/mux/mux.go:90-119, :521-567).
-//     The mixer reader fills the whole chunk (speaker.go:134-155), from
-//     the chain under the speaker lock (:144-147).
+//     The mixer reader fills the whole chunk (speaker.go:135-155), from
+//     the chain under the speaker lock (:145-148).
 //   - The driver takes one period at a time from that buffer
 //     ($OTO/internal/mux/mux.go:141-156, :460-519): on Linux a period is half
 //     the driver buffer ($OTO/driver_unix.go:153-160, :214-238); on macOS a
@@ -39,7 +39,7 @@ import (
 //     ($OTO/driver_unix.go:241-256, $OTO/driver_darwin.go:219-230); no Reset
 //     of the player buffer ($OTO/internal/mux/mux.go:379-392) is called by
 //     Suspend or Resume. Resume takes up where it stopped. Only Drop
-//     (speaker.go:117-123) empties the player buffer, through Seek, and
+//     (speaker.go:118-124) empties the player buffer, through Seek, and
 //     refills it from the chain at once: the model's Drop does the same.
 //   - Suspend does not stop the device at once: on Linux it waits for the
 //     writer's lock, which the writer holds across a blocking write and can

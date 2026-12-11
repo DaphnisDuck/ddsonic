@@ -43,7 +43,7 @@ func buildApp() *cli.Command {
 		&cli.IntFlag{Name: "sample-rate", Usage: "output sample rate in Hz (0=auto)", HideDefault: true},
 		&cli.IntFlag{Name: "buffer-ms", Usage: "speaker buffer in milliseconds (50-5000)", HideDefault: true},
 		&cli.IntFlag{Name: "resample-quality", Usage: "resample quality factor (1-4)", HideDefault: true},
-		&cli.IntFlag{Name: "bit-depth", Usage: "PCM bit depth: 16 or 32", HideDefault: true},
+		&cli.IntFlag{Name: "bit-depth", Usage: "FFmpeg transport: 32 (float) or 16 (integer)", HideDefault: true},
 		&cli.StringFlag{Name: "device", Usage: "audio output device (use 'list' to show)"}, // ddsonic: was --audio-device (#274)
 		&cli.StringFlag{Name: "playlist", Usage: "load a local TOML playlist by name and start playing"},
 		&cli.StringFlag{Name: "log-level", Usage: "log level: debug, info, warn, error"},

@@ -36,7 +36,7 @@ Run `cliamp`, select Tidal, and press `Enter` to sign in. cliamp shows a `link.t
 
 Any other value uses `"lossless"`.
 
-For hi-res playback settings, see [audio-quality.md](audio-quality.md). Use `bit_depth = 32` with a matching `sample_rate` for lossless playback.
+For hi-res playback settings, see [audio-quality.md](audio-quality.md). No setting makes playback bit-perfect: the player's volume, EQ and rate conversion change the samples.
 
 ### Client credentials
 

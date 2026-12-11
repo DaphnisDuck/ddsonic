@@ -271,7 +271,7 @@ type Config struct {
 	SampleRate       int                  // output sample rate: 22050, 44100, 48000, 96000, 192000
 	BufferMs         int                  // speaker buffer in milliseconds (50-5000)
 	ResampleQuality  int                  // beep resample quality factor (1–4)
-	BitDepth         int                  // PCM bit depth for FFmpeg output: 16 or 32
+	BitDepth         int                  // FFmpeg decoded-audio transport: 16 (s16le) or 32 (f32le, default when absent)
 	Simplified       bool                 // simplified playback view: track summary and time strip
 	HideHelpBar      bool                 // hide the key-binding hint bar above the status line
 	HideSettingsPane bool                 // close the settings pane beside the playlist
@@ -316,7 +316,7 @@ func defaultConfig() Config {
 		SampleRate:      0,
 		BufferMs:        250,
 		ResampleQuality: 4,
-		BitDepth:        16,
+		BitDepth:        32, // ddsonic (#330): f32le unless bit_depth says otherwise
 		PaddingH:        3,
 		PaddingV:        1,
 		Spotify:         SpotifyConfig{Bitrate: 320},

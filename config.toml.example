@@ -60,8 +60,8 @@ eq = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 # buffer_ms = 250
 # Resample quality, 1-4, where 4 is best
 # resample_quality = 4
-# 16 or 32 (for FFmpeg-decoded formats)
-# bit_depth = 16
+# How FFmpeg hands decoded audio to the player: 32 (float) or 16 (integer)
+# bit_depth = 32
 
 # --- Local music ---
 

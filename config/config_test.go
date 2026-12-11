@@ -28,8 +28,8 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.ResampleQuality != 4 {
 		t.Errorf("ResampleQuality = %d, want 4", cfg.ResampleQuality)
 	}
-	if cfg.BitDepth != 16 {
-		t.Errorf("BitDepth = %d, want 16", cfg.BitDepth)
+	if cfg.BitDepth != 32 {
+		t.Errorf("BitDepth = %d, want 32", cfg.BitDepth)
 	}
 	if cfg.PaddingH != 3 {
 		t.Errorf("PaddingH = %d, want 3", cfg.PaddingH)

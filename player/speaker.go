@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"sync"
 
 	"github.com/ebitengine/oto/v3"
@@ -16,8 +17,8 @@ import (
 // that oto has queued, so after a pause the next track played them first.
 var speaker = &audioOutput{}
 
-// outputBytesPerFrame is the size of one 16-bit stereo frame.
-const outputBytesPerFrame = 4
+// outputBytesPerFrame is the size of one 32-bit float stereo frame.
+const outputBytesPerFrame = 8
 
 // outputDevice is the part of the oto context that the output uses.
 type outputDevice interface {
@@ -50,7 +51,7 @@ func (o *audioOutput) Init(sampleRate beep.SampleRate, bufferSize int) error {
 	ctx, ready, err := oto.NewContext(&oto.NewContextOptions{
 		SampleRate:   int(sampleRate),
 		ChannelCount: 2,
-		Format:       oto.FormatSignedInt16LE,
+		Format:       oto.FormatFloat32LE,
 		BufferSize:   sampleRate.D(bufferSize / 2),
 	})
 	if err != nil {
@@ -124,7 +125,7 @@ func (o *audioOutput) Drop() {
 }
 
 // mixerReader is the source of the oto player. It reads the mixer and
-// encodes the samples as 16-bit little-endian stereo PCM.
+// encodes the samples as 32-bit float little-endian stereo PCM.
 type mixerReader struct {
 	out *audioOutput
 	mu  sync.Mutex // oto reads on two goroutines while Drop fills the queue
@@ -147,11 +148,27 @@ func (r *mixerReader) Read(p []byte) (int, error) {
 	r.out.mu.Unlock()
 	for i, frame := range r.buf[:n] {
 		for c, v := range frame {
-			v16 := int16(max(min(v, 1), -1) * (1<<15 - 1))
-			binary.LittleEndian.PutUint16(p[i*outputBytesPerFrame+c*2:], uint16(v16))
+			binary.LittleEndian.PutUint32(p[i*outputBytesPerFrame+c*4:], math.Float32bits(outputSample(v)))
 		}
 	}
 	return n * outputBytesPerFrame, nil
+}
+
+// outputSample is v as the device gets it: a float32 in [-1, 1]. A sample
+// beyond the clamp saturates, and so does an infinity: +Inf to 1, -Inf to -1.
+// NaN has neither sign nor size and plays as silence. Inside the clamp the
+// conversion rounds to the nearest float32, which holds any 24-bit PCM
+// sample exactly.
+func outputSample(v float64) float32 {
+	switch {
+	case math.IsNaN(v):
+		return 0
+	case v >= 1: // and +Inf
+		return 1
+	case v <= -1: // and -Inf
+		return -1
+	}
+	return float32(v)
 }
 
 // Seek does nothing, because a mixer has no position. oto calls it when Drop

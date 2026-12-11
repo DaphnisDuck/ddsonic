@@ -49,7 +49,9 @@ and are not saved.
 Start playback immediately, or not.
 .TP
 .BI \-\-bit\-depth " bits"
-PCM bit depth: 16 or 32.
+How FFmpeg hands decoded audio to the player: 32, float (the default), or
+16, integer.
+It is not the source's or the device's bit depth.
 .TP
 .BI \-\-buffer\-ms " ms"
 Speaker buffer in milliseconds, 50 to 5000.

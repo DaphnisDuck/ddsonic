@@ -1,14 +1,14 @@
 # Audio Quality
 
-Set the output sample rate, speaker buffer size, resample quality, and bit depth in `~/.config/cliamp/config.toml`. The `OUT` status line below the EQ shows the active settings.
+Set the output sample rate, speaker buffer size, resample quality, and FFmpeg transport in `config.toml` in ddsonic's config directory, `~/.config/ddsonic` unless [another applies](configuration.md#config-directory).
 
 ## Configuration
 
 Add these settings to your config file as needed:
 
 ```toml
-# Output sample rate in Hz (22050, 44100, 48000, 96000, 192000)
-sample_rate = 44100
+# Output sample rate in Hz: 0 detects it, or 22050, 44100, 48000, 96000, 192000
+sample_rate = 0
 
 # Speaker buffer in milliseconds (50-5000)
 buffer_ms = 250
@@ -16,8 +16,8 @@ buffer_ms = 250
 # Resample quality (1-4, where 4 is best)
 resample_quality = 4
 
-# PCM bit depth for FFmpeg-decoded formats: 16 (default) or 32 (lossless)
-bit_depth = 16
+# How FFmpeg hands decoded audio to the player: 32 (float) or 16 (integer)
+bit_depth = 32
 ```
 
 All settings are optional. The defaults are shown above.
@@ -26,21 +26,23 @@ All settings are optional. The defaults are shown above.
 
 | Setting            | Effect                                                                 |
 |--------------------|------------------------------------------------------------------------|
-| `sample_rate`      | Output rate sent to the sound card. 48000 matches most modern DACs. |
+| `sample_rate`      | The rate the player's output runs at. `0` uses the default output device's rate where it can be read (macOS), else 44100. The operating system or the device may convert it again. |
 | `buffer_ms`        | Lower values reduce latency. Higher values reduce glitches. Try 200 if audio pops, or 2000 for unstable radio streams. |
-| `resample_quality` | Sinc interpolation quality when a file rate differs from the output rate. 4 gives the best quality; 1 is fastest. |
-| `bit_depth`        | PCM precision for FFmpeg-decoded formats (m4a, aac, alac, opus, wma, webm, aiff). 32 uses float PCM and preserves up to 24-bit audio without truncation. Native formats (mp3, flac, wav, ogg) always decode at full precision. This setting does not affect them. |
+| `resample_quality` | How closely the player converts natively decoded audio (MP3, FLAC, WAV, Ogg Vorbis, Spotify) whose rate differs from `sample_rate`: Lagrange polynomial interpolation through 2 × `resample_quality` neighbouring samples. 4 gives the best quality; 1 is fastest. FFmpeg converts the audio it decodes to `sample_rate` itself, so this does not apply to it. |
+| `bit_depth`        | How FFmpeg hands decoded audio to the player. `32`, the default when `bit_depth` is not set, is 32-bit float PCM: it keeps detail below 16-bit resolution and levels above full scale for the player's own volume and EQ. `16` is 16-bit integer PCM, which rounds to 16-bit resolution and clips at full scale, at half the data rate. FFmpeg decodes m4a, aac, alac, opus, wma, webm and aiff files, files the native decoders cannot open, and the streams that need it. Natively decoded formats (MP3, FLAC, WAV, Ogg Vorbis) are not affected. This is a transport precision, not the source's bit depth or the device's. |
+
+After its volume and EQ, the player hands its output to its audio library, Oto, as 32-bit float samples limited to full scale, whichever `bit_depth` is set. The operating system and the device settle the format the device plays, and may convert the samples again. No setting makes playback bit-perfect: volume, EQ and sample rate conversion change the samples.
 
 ## Quick recipes
 
-**Lossless / high-resolution setup** (good DAC, high CPU capacity):
+**A device that runs at 96 kHz**:
 
 ```toml
 sample_rate = 96000
-buffer_ms = 250
 resample_quality = 4
-bit_depth = 32
 ```
+
+A higher rate saves the operating system a conversion when the device runs at that rate. It adds no detail to a source recorded at a lower rate.
 
 **Low-latency / low-capacity hardware**:
 
