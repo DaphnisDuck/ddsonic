@@ -25,15 +25,56 @@ go-librespot ships modified: `go.mod` replaces it with the tracked tree `third_p
 
 ## Cutting a release
 
-Before a release candidate, from `v1.0.0-rc.4` on: the human acceptance checklist has been executed against the candidate and its findings triaged ([release-plan.md](release-plan.md#rc-audit-and-release-gate)).
+One checklist, from preparation to parking. The release's coordinator starts it when release preparation starts and records each item as applicable, complete, pending or owner-deferred, with its evidence, in the existing release record: the release issue, or the version's record (`docs/ddsonic/releases/<tag>.md`) where the release has one. Not every release has a version Markdown file. It adds no gate: every rule it points to stays where it is, and where this list and a linked rule differ, the rule wins. Size the work to the release, and let risk and the existing mandatory checks take precedence over size. A patch release normally needs focused confirmation of the fix and the surfaces it exposes. A minor release adds coverage of the changed features and how they integrate. A major release typically needs broad, consolidated coverage. Tagging, publication, waivers and deferrals stay the owner's.
 
-The checklist is now [Release Acceptance](acceptance.md), and it runs on the candidate itself, so it comes after the tag and before publication: the tag and the workflow produce the draft release; download its archive and `SHA256SUMS`; run acceptance on **the binary extracted from that archive** (`acceptance run --archive … --sums … --version … --source-sha …`), then the live and human runbooks; publish the draft only when the gate is met; then commit the acceptance summary into the release record. The tag is not moved and the candidate is not rebuilt: a local build of the same source is not the candidate. The archive says what it is: it carries `RELEASE-MANIFEST.json` (version, source commit, the binary's SHA-256), and the release binary's `--version` names its source commit; acceptance requires the commit you give it, the manifest's and the binary's to be the same, and stops if any is missing or differs. A candidate that fails is abandoned, and the fix ships as the next number.
+The candidate is the draft release itself. The tag and the Release workflow produce the draft. Acceptance runs on **the binary extracted from the draft's archive** (`acceptance run --archive … --sums … --version … --source-sha …`), then the live and human runbooks, and the draft is published only when the gate is met. The tag is not moved and the candidate is not rebuilt: a local build of the same source is not the candidate. The archive says what it is: it carries `RELEASE-MANIFEST.json` (version, source commit, the binary's SHA-256), and the release binary's `--version` names its source commit. Acceptance requires the commit you give it, the manifest's and the binary's to be the same, and stops if any is missing or differs ([Artifact identity](acceptance.md#artifact-identity)). A candidate that fails is abandoned, and the fix ships as the next number. From `v1.0.0-rc.4` on, the human acceptance checklist is executed against the candidate and its findings triaged before it is published ([release-plan.md](release-plan.md#rc-audit-and-release-gate)); the checklist is now [Release Acceptance](acceptance.md).
 
-1. `CHANGELOG.md` has a section for the version (`## [1.0.0]`). A candidate (`v1.0.0-rc.2`) uses the section of the version it leads to. `packaging/notes.sh v<version>` prints that section, and the Release workflow stops without one. The README stays evergreen: it does not say which release is current, and points to the Releases page and the [install guide](install.md), which holds each platform's checked install steps and is updated when a release's file names or file set change. The upgrade guide is linked when a release changes config or commands ([upgrading.md](upgrading.md) for 2.0.0). Every image the README shows by `<img src="…">` ships inside the release archives, so its screenshot is an owner-approved capture from synthetic or cleared media, checked under [Before anything is made public](#before-anything-is-made-public) together with its embedded metadata; if it shows an earlier version than the release, the README says which.
-2. Switch the repository's tag ruleset off (Settings → Rules → Rulesets), tag the commit, push that one tag (`git push origin v1.0.0`) with an owner credential, and switch the ruleset back on. The ruleset refuses every new, moved or deleted tag, so that cliamp's tags can never reach ddsonic's repository by accident: a tag push runs the workflow of the tagged commit, and cliamp's would publish cliamp releases here. Locally, cliamp's tags live under `refs/upstream-tags/` for the same reason; see [upstream.md](upstream.md).
-3. The Release workflow (actions pinned by commit) builds the files, installs the archive in a fresh Debian 13 container, attests the build, and creates a **draft** release. A tag with a hyphen is marked as a prerelease.
-4. Check the draft and the [checks before anything is made public](#before-anything-is-made-public), then publish it by hand.
-5. Before calling the release complete, read it back as the public sees it: the README, the install and upgrade guides and the deployed website against the live Latest release; download the published files by their published names and check them with the published checksum and verification set; confirm that the supported platforms are stated as shipped; and note any material screenshot or demo deferral in the release record.
+**1. Scope and baseline**
+
+- [ ] Version (per [Versioning](#versioning)), supported platforms and each platform's evidence gaps; feature freeze declared by the owner; every milestone issue completed, deferred by the owner, or carrying an approved obligation that blocks publication.
+- [ ] The baseline: the source commit and tree, and the previous release it is compared with. The owner decisions the release needs are listed.
+
+**2. Review and correct**
+
+- [ ] [Specialist assessment](#specialist-assessment), as selected for this release, with each skill's verified version, its exact baseline and the disposition of each finding.
+- [ ] Substantive corrections integrated with normal independent review. Where warranted, one house-style and cosmetic pass after the substantive engineering.
+- [ ] The affected integration rechecked, and the candidate commit frozen with required CI green (`go`, `sdk-contract`, CodeQL) and the applicable native evidence. The macOS workflow is evidence, not a substitute for macOS acceptance.
+
+**3. Prepare publication**
+
+- [ ] Advisories and dependencies checked. The source tree and public copy checked early for licenses, notices and corresponding source as in [How the binary is built](#how-the-binary-is-built), and for attribution and privacy as in [Before anything is made public](#before-anything-is-made-public). The built files are checked on the draft in step 4.
+- [ ] `CHANGELOG.md` has a section for the version (`## [1.0.0]`). A candidate (`v1.0.0-rc.2`) uses the section of the version it leads to. `packaging/notes.sh v<version>` prints that section, and the Release workflow stops without one. The release notes come from it.
+- [ ] The public copy is ready for the release: the README, the [install guide](install.md), the [upgrade guide](upgrading.md) where the release changes config or commands, the supported platforms as they will ship, the manual page, links and screenshots. The README stays evergreen: it does not say which release is current, and points to the Latest release, the Releases page and the install guide; it links the upgrade guide when the release changes config or commands. The install guide holds each platform's checked install steps and is updated when a release's file names or file set change. The official channels are GitHub Releases and [ddsonic.app](https://ddsonic.app); building from source is documented separately in the install guide. The AUR package stays deferred ([#34](https://github.com/DaphnisDuck/ddsonic/issues/34)), and an upstream tldr page is authorized separately ([#315](https://github.com/DaphnisDuck/ddsonic/issues/315)); record their status, not a change to them.
+- [ ] Every image the README shows by `<img src="…">` ships inside the release archives, so its screenshot is an owner-approved capture from synthetic or cleared media, checked under [Before anything is made public](#before-anything-is-made-public) together with its embedded metadata; if it shows an earlier version than the release, the README says which. The website and demo preview is verified, or the decision to keep the current media is recorded.
+- [ ] **Rendered copy review before publication.** Read the rendered README, install and upgrade pages, release notes and website preview against the intended release, as the public will see them. Wording that would go stale stays evergreen. Links that work only once the release is live (Latest, download names) land in the order the owner approved for this release, and are checked live in step 6.
+
+**4. Tag, build and qualify the draft**
+
+- [ ] The tag is the owner's. Switch the repository's tag ruleset off (Settings → Rules → Rulesets), tag the frozen commit, push that one tag (`git push origin v1.0.0`) with an owner credential, and switch the ruleset back on. The ruleset refuses every new, moved or deleted tag, so that cliamp's tags can never reach ddsonic's repository by accident: a tag push runs the workflow of the tagged commit, and cliamp's would publish cliamp releases here. Locally, cliamp's tags live under `refs/upstream-tags/` for the same reason; see [upstream.md](upstream.md).
+- [ ] The Release workflow (actions pinned by commit) builds the files, installs the archive in a fresh Debian 13 container, attests the build, and creates a **draft** release. A tag with a hyphen is marked as a prerelease. Where the release includes a macOS ARM64 file set, it is built from the same tag with `packaging/darwin-arm64`, and its release states where and how it was built ([macos-arm64-validation.md](macos-arm64-validation.md)).
+- [ ] For each platform's files: the archive against its checksum file; the manifest; the extracted binary's SHA-256 and its `--version` (version and source commit); the install; and the platform's actual provenance and signing status (for example, a hosted build attestation, or a physical-Mac build with its recorded checksums and ad-hoc signing), stated as it is.
+- [ ] The artifact-bound qualification on the draft: the scripted cases on the extracted binary ([Running it](acceptance.md#running-it)), then the manual, live and human cases, under [the gate](acceptance.md#the-gate) unchanged, including what [acceptance.md](acceptance.md#owed-by-the-next-candidates-live-and-platform-acceptance) records as owed. The coordinator does the machine-verifiable checks and prepares the fixtures and a [private tester](acceptance.md#private-testers). The owner is asked only for the named gaps only a person can close, such as real-music listening, live provider behaviour or physical device routing.
+- [ ] **Draft attribution and privacy, before publication.** The checks of [Before anything is made public](#before-anything-is-made-public) and the license, notice, SBOM and corresponding-source requirements of [How the binary is built](#how-the-binary-is-built), applied to the draft itself: each platform's built file set, its SBOM, licenses and notices, the corresponding source archive, the binary and the paths embedded in it, and the staged release page and notes. This applies the existing checks to the real files; it adds no gate.
+- [ ] Earlier evidence is used only as [Using earlier evidence](acceptance.md#using-earlier-evidence) says: as supporting evidence where equivalence is shown, never relabeled as a result on this candidate, and with the owner's written disposition where the gate needs one. Historical failures, blocked runs and deferrals stay visible in the record.
+
+**5. Publish**
+
+- [ ] The owner authorizes publication, checks the draft and publishes it by hand, and authorizes any website deployment and announcement.
+
+**6. Public readback**
+
+The coordinator does both readbacks and records which public revision of each page was read.
+
+- [ ] The release: Latest is the new release; the published files download anonymously by their published names and verify with the published checksums and verification set (attestations where the platform has them); the supported platforms are stated as shipped.
+- [ ] The public copy, against the live Latest release: the rendered README, install and upgrade pages and their media on `main`, and the live website. Stale copy is corrected before parking, through normal review. Note any material screenshot or demo deferral in the release record.
+
+**7. Park**
+
+- [ ] The acceptance summary committed into the release record.
+- [ ] Issues, the milestone and pull requests reconciled; the milestone closed once its approved dispositions leave nothing open.
+- [ ] The stable tag, the expected protected `main` and tree, the tag ruleset back on, and a clean canonical checkout aligned with the remote; an approved post-release descendant of the tag recorded where there is one.
+- [ ] Branches and worktrees reconciled, keeping unique evidence and unmerged work.
+- [ ] A short receipt in the release record: the artifact identities, the public readback, exceptions, pending items and the parking state.
 
 ### Before anything is made public
 
@@ -142,14 +183,16 @@ This consolidates requirements that already exist, with their sources. It adds n
 
 ## Specialist assessment
 
-A significant minor or major release gets a specialist assessment before its candidate is frozen. Four specialists are considered by default:
+Specialists are chosen by risk and distinct expertise, not run as a fixed set. The coordinator recommends the scope and timing in ordinary planning, and the owner can commission more review at any time. Early, focused input where it can avert expensive rework is worth more than a late full sweep; the residual risk of the integrated work decides what the release still needs before its candidate is frozen. A significant minor or major release normally gets an assessment then; a patch release gets one specific to its change; a targeted security assessment may run on its own, independently of the others and of a release. Narrow or omit a lens when its incremental value is low, and say why. Dependency and advisory scans and release qualification are separate from these assessments.
 
-- **Gold Standard:** architecture, after Matt Pocock's approach.
-- **Ponytail:** simplicity, after Dietrich Gebert's approach.
-- **Atomic Duck:** correctness and quality, after Cursor Thermos's approach.
-- **Duck & Cover:** defensive security, using the Trail of Bits practices that apply to the change.
-
-Narrow or omit a specialist when its incremental value for the release is low, and say why. Run Atomic Duck in two passes only for broad work or work with interactive risk. A targeted security assessment may run on its own, independently of the others and of the release. A patch release gets a proportionate assessment specific to its change.
+| Lens | Covers | Consider it when the work… | Timing |
+| --- | --- | --- | --- |
+| **Gold Standard** | Architecture and maintainability, after Matt Pocock's approach | adds or moves a module boundary, a seam or a shared abstraction, or redesigns a subsystem | Early, on the design, then on the integrated result |
+| **Ponytail** | Complexity, after Dietrich Gebert's approach | grows code, configuration or options faster than behaviour, or keeps inactive paths | After the substantive engineering, before freeze |
+| **Atomic Duck** | Correctness, state, ownership, concurrency and errors, after Cursor Thermos's approach | changes shared state, lifecycles, goroutines, cancellation, persistence or error paths | On the integrated candidate; a second pass only for broad work or work with interactive risk |
+| **Duck & Cover** | Credentials and security boundaries, using the Trail of Bits practices that apply to the change | touches credentials, provider sessions, network input, IPC, files written or the release supply chain | Early for a new boundary, and on the candidate |
+| **Audiophile Duck** | Audio-engine behaviour | changes decoding, the DSP pipeline, gapless playback, seeking, volume and ReplayGain, or output devices | Early for engine changes, then on the candidate with real recordings |
+| **ErgoDuck** | Navigation and interaction | changes screens, keys, wording, queue or menu flows | On a usable build, early enough for corrections to land before freeze |
 
 Each assessment:
 
@@ -157,8 +200,8 @@ Each assessment:
 - names its baseline explicitly (the commits or tags it compares);
 - uses only skills whose provenance has been verified;
 - is read-only, and reports findings with evidence;
-- leaves the disposition of each finding to the owner. Nothing is remediated automatically, and not every finding has to be resolved before release.
+- leaves the disposition of each finding to the owner. Nothing is remediated automatically, and not every finding has to be resolved before release. Corrections go through normal independent review.
 
 It adds no CI job or orchestration, and no paid specialist is used without the owner's authorization.
 
-Why (v1.2.0): the four returned complementary results on architecture, simplicity, integration and trust boundaries. The four assessments ran in five final sessions, because Atomic Duck ran in two passes; together they used 174,982 output tokens, and their overlap varied. That is why the set is weighed per release rather than run in full every time.
+Why (v1.2.0): the four default specialists of the time (Gold Standard, Ponytail, Atomic Duck, Duck & Cover) returned complementary results on architecture, simplicity, integration and trust boundaries. The four assessments ran in five final sessions, because Atomic Duck ran in two passes; together they used 174,982 output tokens, and their overlap varied. That is why the set is weighed per release rather than run in full every time. **Historical (v2.0.0, Radio Duck; [#330](https://github.com/DaphnisDuck/ddsonic/issues/330)):** five lenses ran in six final passes, two of them Atomic Duck; Duck & Cover had a separate setup attempt that was aborted; ErgoDuck later ran two assessment passes, distinct from the reviews of its corrective pull requests.
